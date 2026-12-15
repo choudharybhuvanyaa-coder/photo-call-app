@@ -1,13 +1,199 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Photo Call App</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Photo Call</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #101525;
+    color: white;
+}
+
+header {
+    padding: 20px;
+    background: #19233b;
+    text-align: center;
+    font-size: 25px;
+    font-weight: bold;
+}
+
+main {
+    max-width: 850px;
+    margin: auto;
+    padding: 20px;
+}
+
+.panel {
+    background: #1c2943;
+    padding: 22px;
+    border-radius: 15px;
+    margin: 18px 0;
+}
+
+h2 {
+    margin-top: 0;
+}
+
+button, input {
+    padding: 12px;
+    margin: 6px 3px;
+    border-radius: 8px;
+    border: none;
+}
+
+button {
+    background: #637cff;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+button:hover {
+    background: #8195ff;
+}
+
+input {
+    max-width: 100%;
+    background: white;
+    color: black;
+}
+
+video, img {
+    width: 100%;
+    max-height: 350px;
+    object-fit: contain;
+    background: #080d18;
+    border-radius: 12px;
+    margin-top: 12px;
+}
+
+#status {
+    color: #a9c2ff;
+    overflow-wrap: anywhere;
+}
+
+.hidden {
+    display: none;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    color: #aab3c8;
+}
+</style>
 </head>
+
 <body>
-    <h1>Welcome to Photo Call</h1>
-    <p>Share photos and connect with friends.</p>
-    <button>Start a Call</button>
+
+<header>📸 Photo Call</header>
+
+<main>
+
+<section class="panel">
+    <h2>Welcome to Photo Call!</h2>
+    <p>Share photos and prepare for video calls.</p>
+    <button onclick="newRoom()">Create a Room</button>
+    <p id="room">No room created yet.</p>
+</section>
+
+<section class="panel">
+    <h2>📷 Photo Sharing</h2>
+    <input type="file" id="photoInput" accept="image/*">
+    <img id="photoPreview" class="hidden" alt="Selected photo">
+</section>
+
+<section class="panel">
+    <h2>🎥 Camera Preview</h2>
+    <video id="camera" autoplay muted playsinline></video>
+    <p id="status">Camera is off.</p>
+
+    <button onclick="startCamera()">Turn Camera On</button>
+    <button onclick="stopCamera()">Turn Camera Off</button>
+</section>
+
+<section class="panel">
+    <h2>📞 Call Controls</h2>
+    <p>This prototype has local camera preview only.</p>
+    <button onclick="startCamera()">Start Camera</button>
+    <button onclick="stopCamera()">End Camera</button>
+    <button onclick="alert('Live calling will be enabled after the connection server is added.')">
+        Start Video Call
+    </button>
+</section>
+
+</main>
+
+<footer>
+    Photo Call · Your photo sharing space
+</footer>
+
+<script>
+let cameraStream = null;
+
+function newRoom() {
+    const id = Math.random().toString(36).substring(2, 10).toUpperCase();
+
+    document.getElementById("room").textContent =
+        "Your Room ID: " + id;
+}
+
+document.getElementById("photoInput").addEventListener("change", function(event) {
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+        alert("Please select an image.");
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function(e) {
+        const preview = document.getElementById("photoPreview");
+        preview.src = e.target.result;
+        preview.classList.remove("hidden");
+    };
+
+    reader.readAsDataURL(file);
+});
+
+async function startCamera() {
+    try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: true
+        });
+
+        document.getElementById("camera").srcObject = cameraStream;
+        document.getElementById("status").textContent =
+            "Camera and microphone are on.";
+    } catch (error) {
+        document.getElementById("status").textContent =
+            "Camera unavailable or permission denied.";
+    }
+}
+
+function stopCamera() {
+    if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+    }
+
+    document.getElementById("camera").srcObject = null;
+    document.getElementById("status").textContent = "Camera is off.";
+}
+</script>
+
 </body>
 </html>
