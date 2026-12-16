@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,9 +7,7 @@
 <title>Photo Call</title>
 
 <style>
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
@@ -19,15 +17,15 @@ body {
 }
 
 header {
-    padding: 20px;
+    padding: 22px;
     background: #19233b;
     text-align: center;
-    font-size: 25px;
+    font-size: 26px;
     font-weight: bold;
 }
 
 main {
-    max-width: 850px;
+    max-width: 900px;
     margin: auto;
     padding: 20px;
 }
@@ -39,9 +37,7 @@ main {
     margin: 18px 0;
 }
 
-h2 {
-    margin-top: 0;
-}
+h2 { margin-top: 0; }
 
 button, input {
     padding: 12px;
@@ -57,9 +53,7 @@ button {
     font-weight: bold;
 }
 
-button:hover {
-    background: #8195ff;
-}
+button:hover { background: #8195ff; }
 
 input {
     max-width: 100%;
@@ -81,9 +75,7 @@ video, img {
     overflow-wrap: anywhere;
 }
 
-.hidden {
-    display: none;
-}
+.hidden { display: none; }
 
 footer {
     text-align: center;
@@ -101,20 +93,38 @@ footer {
 
 <section class="panel">
     <h2>Welcome to Photo Call!</h2>
-    <p>Share photos and prepare for video calls.</p>
+    <p>Create a room or enter a room code to get started.</p>
+
     <button onclick="newRoom()">Create a Room</button>
+
     <p id="room">No room created yet.</p>
+
+    <hr>
+
+    <h3>Join a Room</h3>
+
+    <input id="joinCode"
+           type="text"
+           placeholder="Enter Room ID"
+           maxlength="8">
+
+    <button onclick="joinRoom()">Join Room</button>
+
+    <p id="joinStatus">No room joined.</p>
 </section>
 
 <section class="panel">
     <h2>📷 Photo Sharing</h2>
     <input type="file" id="photoInput" accept="image/*">
     <img id="photoPreview" class="hidden" alt="Selected photo">
+    <p id="photoStatus">Choose a photo to preview it.</p>
 </section>
 
 <section class="panel">
     <h2>🎥 Camera Preview</h2>
+
     <video id="camera" autoplay muted playsinline></video>
+
     <p id="status">Camera is off.</p>
 
     <button onclick="startCamera()">Turn Camera On</button>
@@ -123,9 +133,12 @@ footer {
 
 <section class="panel">
     <h2>📞 Call Controls</h2>
-    <p>This prototype has local camera preview only.</p>
+
+    <p>Video calling is not connected to a server yet.</p>
+
     <button onclick="startCamera()">Start Camera</button>
     <button onclick="stopCamera()">End Camera</button>
+
     <button onclick="alert('Live calling will be enabled after the connection server is added.')">
         Start Video Call
     </button>
@@ -141,13 +154,35 @@ footer {
 let cameraStream = null;
 
 function newRoom() {
-    const id = Math.random().toString(36).substring(2, 10).toUpperCase();
+    const id = Math.random()
+        .toString(36)
+        .substring(2, 10)
+        .toUpperCase();
 
     document.getElementById("room").textContent =
         "Your Room ID: " + id;
+
+    document.getElementById("joinStatus").textContent =
+        "Room created on this device. Server connection is not available yet.";
 }
 
-document.getElementById("photoInput").addEventListener("change", function(event) {
+function joinRoom() {
+    const code = document.getElementById("joinCode")
+        .value.trim().toUpperCase();
+
+    if (!/^[A-Z0-9]{8}$/.test(code)) {
+        document.getElementById("joinStatus").textContent =
+            "Please enter a valid 8-character Room ID.";
+        return;
+    }
+
+    document.getElementById("joinStatus").textContent =
+        "Room ID entered: " + code +
+        ". Joining requires the Photo Call server, which is not connected yet.";
+}
+
+document.getElementById("photoInput")
+.addEventListener("change", function(event) {
     const file = event.target.files[0];
 
     if (!file) return;
@@ -163,6 +198,9 @@ document.getElementById("photoInput").addEventListener("change", function(event)
         const preview = document.getElementById("photoPreview");
         preview.src = e.target.result;
         preview.classList.remove("hidden");
+
+        document.getElementById("photoStatus").textContent =
+            "Photo preview ready on this device.";
     };
 
     reader.readAsDataURL(file);
@@ -176,6 +214,7 @@ async function startCamera() {
         });
 
         document.getElementById("camera").srcObject = cameraStream;
+
         document.getElementById("status").textContent =
             "Camera and microphone are on.";
     } catch (error) {
@@ -191,9 +230,12 @@ function stopCamera() {
     }
 
     document.getElementById("camera").srcObject = null;
-    document.getElementById("status").textContent = "Camera is off.";
+
+    document.getElementById("status").textContent =
+        "Camera is off.";
 }
 </script>
 
 </body>
 </html>
+```
