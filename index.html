@@ -1,352 +1,449 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Photo Call</title>
-  <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: Arial, sans-serif; background: #101525; color: white; }
-    header { padding: 22px; background: #19233b; text-align: center; font-size: 27px; font-weight: bold; }
-    main { max-width: 950px; margin: auto; padding: 20px; }
-    .panel { background: #1c2943; padding: 22px; border-radius: 15px; margin: 18px 0; }
-    h2 { margin-top: 0; }
-    button, input { padding: 12px; margin: 6px 3px; border-radius: 8px; border: none; font-size: 15px; }
-    button { background: #637cff; color: white; cursor: pointer; font-weight: bold; }
-    button:hover { background: #8195ff; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    input { max-width: 100%; background: white; color: black; }
-    .video-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
-    .video-box { min-width: 0; }
-    video { width: 100%; min-height: 180px; max-height: 350px; object-fit: contain; background: #080d18; border-radius: 12px; margin-top: 10px; }
-    .room-code { font-size: 25px; font-weight: bold; color: #a9c2ff; overflow-wrap: anywhere; }
-    .status { color: #a9c2ff; overflow-wrap: anywhere; }
-    footer { text-align: center; padding: 20px; color: #aab3c8; }
-    @media (max-width: 600px) { .video-grid { grid-template-columns: 1fr; } }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhotoCall</title>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #10101c;
+    color: white;
+    text-align: center;
+}
+
+header {
+    padding: 22px;
+    font-size: 30px;
+    font-weight: bold;
+    color: #a78bfa;
+}
+
+.container {
+    max-width: 850px;
+    margin: auto;
+    padding: 20px;
+}
+
+.panel {
+    background: #1d1d30;
+    padding: 25px;
+    border-radius: 18px;
+    margin-bottom: 20px;
+}
+
+input {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 9px;
+    margin: 10px 0;
+    font-size: 16px;
+}
+
+button {
+    padding: 13px 20px;
+    margin: 6px;
+    border: none;
+    border-radius: 9px;
+    background: #8057ed;
+    color: white;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #6840cf;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.danger {
+    background: #dc3545;
+}
+
+.videos {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+video {
+    width: 100%;
+    background: black;
+    border-radius: 14px;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+
+.status {
+    color: #a78bfa;
+    margin: 15px;
+}
+
+#chatMessages {
+    height: 150px;
+    overflow-y: auto;
+    background: #10101c;
+    border-radius: 10px;
+    padding: 12px;
+    text-align: left;
+}
+
+@media(max-width:600px) {
+    .videos {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
 </head>
+
 <body>
 
-<header>📸 Photo Call</header>
+<header>📸 PhotoCall</header>
 
-<main>
-  <section class="panel">
-    <h2>Welcome to Photo Call!</h2>
-    <p>Create a room and invite someone using its  room code.</p>
-    <input id="customCode" type="text" placeholder="Enter custom room code" maxlength="11" autocomplete="off"> 
-    <button id="createBtn">Create a Room</button>
+<div class="container">
+
+<div class="panel">
+    <h2>Start a Video Call</h2>
+
+    <button id="createBtn">Create Room</button>
+
     <p>Your Room Code:</p>
-    <div id="roomCode" class="room-code">Not created</div>
+    <input id="roomCode" readonly placeholder="Your room code appears here">
+
     <button id="copyBtn" disabled>Copy Room Code</button>
-    <p id="roomStatus" class="status">No room created yet.</p>
+</div>
 
-    <hr>
+<div class="panel">
+    <h2>Join a Room</h2>
 
-    <h3>Join a Room</h3>
-    <input id="joinInput" type="text" placeholder="Enter room code" maxlength="11" autocomplete="off">
-    <button id="joinBtn">Join & Call</button>
-    <p id="joinStatus" class="status">Waiting to join a room.</p>
-  </section>
+    <input id="joinCode" placeholder="Enter room code">
 
-  <section class="panel">
-    <h2>🎥 Video Call</h2>
-    <div class="video-grid">
-      <div class="video-box">
-        <p>Your Camera</p>
-        <video id="localVideo" autoplay muted playsinline></video>
-      </div>
-      <div class="video-box">
-        <p>Other Person</p>
-        <video id="remoteVideo" autoplay playsinline></video>
-      </div>
+    <button id="joinBtn">Join Room</button>
+</div>
+
+<div class="panel">
+    <h2>Video Call</h2>
+
+    <div class="videos">
+        <div>
+            <p>You</p>
+            <video id="localVideo" autoplay muted playsinline></video>
+        </div>
+
+        <div>
+            <p>Other Person</p>
+            <video id="remoteVideo" autoplay playsinline></video>
+        </div>
     </div>
-    <p id="callStatus" class="status">No active call.</p>
-  </section>
 
-  <section class="panel">
-    <h2>🎛️ Call Controls</h2>
-    <button id="cameraBtn" disabled>Turn Camera Off</button>
-    <button id="micBtn" disabled>Mute Microphone</button>
-    <button id="endBtn" disabled>End Call</button>
-    <button id="leaveBtn">Leave Room</button>
-  </section>
+    <p class="status" id="status">Not connected</p>
 
-  <section class="panel">
-    <h2>📷 Photo Preview</h2>
-    <input type="file" id="photoInput" accept="image/*">
-    <img id="photoPreview" alt="Selected photo" hidden style="width:100%;max-height:350px;object-fit:contain;">
-    <p class="status">
-      This previews a photo on your own device.
-      Sending photos to the other person is not implemented yet.
-    </p>
-  </section>
-</main>
+    <button id="micBtn" disabled>🎤 Mute</button>
+    <button id="cameraBtn" disabled>📷 Camera Off</button>
+    <button id="leaveBtn" class="danger" disabled>Leave Call</button>
+</div>
 
-<footer>
-  Photo Call · Connect with people
-</footer>
+<div class="panel">
+    <h2>Chat</h2>
+
+    <div id="chatMessages"></div>
+
+    <input id="messageInput" placeholder="Type a message..." disabled>
+
+    <button id="sendBtn" disabled>Send</button>
+</div>
+
+</div>
 
 <script>
-  let peer = null;
-  let localStream = null;
-  let activeCall = null;
-  let isHost = false;
+let peer;
+let localStream;
+let currentCall;
+let connection;
+let roomId;
+let isHost = false;
 
-  const createBtn = document.getElementById("createBtn");
-  const joinBtn = document.getElementById("joinBtn");
-  const copyBtn = document.getElementById("copyBtn");
-  const roomCode = document.getElementById("roomCode");
-  const roomStatus = document.getElementById("roomStatus");
-  const joinStatus = document.getElementById("joinStatus");
-  const callStatus = document.getElementById("callStatus");
-  const localVideo = document.getElementById("localVideo");
-  const remoteVideo = document.getElementById("remoteVideo");
-  const cameraBtn = document.getElementById("cameraBtn");
-  const micBtn = document.getElementById("micBtn");
-  const endBtn = document.getElementById("endBtn");
-  const leaveBtn = document.getElementById("leaveBtn");
-  const joinInput = document.getElementById("joinInput");
+const status = document.getElementById("status");
+const localVideo = document.getElementById("localVideo");
+const remoteVideo = document.getElementById("remoteVideo");
 
-  function setStatus(element, message) {
-    element.textContent = message;
-  }
+function setStatus(message) {
+    status.textContent = message;
+}
 
-  function randomRoomCode() {
-    const characters = "abcdefghjkmnpqrstuvwxyz23456789";
-    const randomValues = new Uint8Array(8);
-    crypto.getRandomValues(randomValues);
-    let code = "";
-    for (const value of randomValues) {
-      code += characters[value % characters.length];
+async function getMedia() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error("Camera access requires HTTPS or localhost.");
     }
-    return "pc-" + code;
-  }
 
-  async function startLocalMedia() {
-    if (localStream) {
-      return localStream;
+    if (!localStream) {
+        localStream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: true
+        });
+
+        localVideo.srcObject = localStream;
     }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      throw new Error("Camera access requires HTTPS.");
-    }
-    localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-    localVideo.srcObject = localStream;
-    cameraBtn.disabled = false;
-    micBtn.disabled = false;
+
     return localStream;
-  }
+}
 
-  function showRemoteStream(stream) {
-    remoteVideo.srcObject = stream;
-    remoteVideo.play().catch(() => {
-      setStatus(callStatus, "Connected. Tap the other person's video to enable playback.");
+function setupPeer() {
+    return new Promise((resolve, reject) => {
+        peer = new Peer();
+
+        peer.on("open", id => {
+            resolve(id);
+        });
+
+        peer.on("error", error => {
+            setStatus("Connection error: " + error.type);
+            reject(error);
+        });
+
+        peer.on("call", call => {
+            currentCall = call;
+
+            call.answer(localStream);
+
+            handleCall(call);
+        });
+
+        peer.on("connection", conn => {
+            connection = conn;
+            handleConnection(conn);
+        });
     });
-    setStatus(callStatus, "Connected! Video call is active.");
-    endBtn.disabled = false;
-  }
+}
 
-  function clearRemoteStream() {
-    remoteVideo.srcObject = null;
-  }
-
-  function setupCall(call) {
-    if (activeCall) {
-      call.close();
-      return;
-    }
-    activeCall = call;
-    call.on("stream", function (remoteStream) {
-      showRemoteStream(remoteStream);
+function handleCall(call) {
+    call.on("stream", stream => {
+        remoteVideo.srcObject = stream;
+        setStatus("Video call connected!");
+        enableControls();
     });
-    call.on("close", function () {
-      activeCall = null;
-      clearRemoteStream();
-      endBtn.disabled = true;
-      setStatus(callStatus, "The other person left the call.");
-    });
-    call.on("error", function (error) {
-      console.error(error);
-      setStatus(callStatus, "Call connection error.");
-    });
-    endBtn.disabled = false;
-  }
 
-  function handlePeerError(error) {
-    console.error("PeerJS error:", error);
-    if (error.type === "unavailable-id") {
-      setStatus(roomStatus, "That room code is already in use.");
-    } else if (error.type === "peer-unavailable") {
-      setStatus(joinStatus, "Room not found. Check the code and try again.");
-    } else if (error.type === "network") {
-      setStatus(callStatus, "Network connection problem.");
-    } else if (error.type === "disconnected") {
-      setStatus(callStatus, "Connection to the signalling server lost.");
-    } else {
-      setStatus(callStatus, "Connection error: " + error.type);
-    }
-  }
+    call.on("close", () => {
+        remoteVideo.srcObject = null;
+        setStatus("Other person disconnected.");
+    });
 
-  // CREATE ROOM
-  createBtn.addEventListener("click", async function () {
-    if (peer) {
-      alert("Leave your current room first.");
-      return;
-    }
+    call.on("error", () => {
+        setStatus("Video connection failed.");
+    });
+}
+
+function handleConnection(conn) {
+    conn.on("open", () => {
+        connection = conn;
+        enableControls();
+    });
+
+    conn.on("data", message => {
+        addMessage("Other person: " + message);
+    });
+
+    conn.on("close", () => {
+        connection = null;
+    });
+}
+
+function enableControls() {
+    document.getElementById("micBtn").disabled = false;
+    document.getElementById("cameraBtn").disabled = false;
+    document.getElementById("leaveBtn").disabled = false;
+    document.getElementById("messageInput").disabled = false;
+    document.getElementById("sendBtn").disabled = false;
+}
+
+function disableControls() {
+    document.getElementById("micBtn").disabled = true;
+    document.getElementById("cameraBtn").disabled = true;
+    document.getElementById("leaveBtn").disabled = true;
+    document.getElementById("messageInput").disabled = true;
+    document.getElementById("sendBtn").disabled = true;
+}
+
+document.getElementById("createBtn").onclick = async () => {
     try {
-      setStatus(roomStatus, "Requesting camera and microphone...");
-      await startLocalMedia();
-      const code = randomRoomCode();
-      isHost = true;
-      peer = new Peer(code);
-      setStatus(roomStatus, "Creating your room...");
+        setStatus("Starting room...");
 
-      peer.on("open", function (id) {
-        roomCode.textContent = id;
-        copyBtn.disabled = false;
-        setStatus(roomStatus, "Room created! Share the code and wait for someone to join.");
-      });
+        isHost = true;
 
-      peer.on("call", async function (call) {
-        if (!localStream) {
-          setStatus(roomStatus, "Turn on your camera before accepting a call.");
-          call.close();
-          return;
-        }
-        if (activeCall) {
-          call.close();
-          return;
-        }
-        setStatus(roomStatus, "Someone is calling you...");
-        setupCall(call);
-        call.answer(localStream);
-      });
+        await getMedia();
 
-      peer.on("error", handlePeerError);
-      peer.on("disconnected", function () {
-        setStatus(roomStatus, "Signalling connection disconnected.");
-      });
+        roomId = await setupPeer();
+
+        document.getElementById("roomCode").value = roomId;
+        document.getElementById("copyBtn").disabled = false;
+
+        setStatus("Room created! Share your code with someone you trust.");
     } catch (error) {
-      console.error(error);
-      setStatus(roomStatus, "Could not create room. Check camera permissions.");
+        setStatus(error.message || "Could not create room.");
     }
-  });
+};
 
-  // COPY ROOM CODE
-  copyBtn.addEventListener("click", async function () {
+document.getElementById("copyBtn").onclick = async () => {
     try {
-      await navigator.clipboard.writeText(roomCode.textContent);
-      setStatus(roomStatus, "Room code copied!");
-    } catch (error) {
-      setStatus(roomStatus, "Please copy the room code manually.");
+        await navigator.clipboard.writeText(roomId);
+        setStatus("Room code copied!");
+    } catch {
+        setStatus("Copy failed. Select and copy the room code manually.");
     }
-  });
+};
 
-  // JOIN ROOM
-  joinBtn.addEventListener("click", async function () {
-    if (peer) {
-      alert("Leave your current room first.");
-      return;
-    }
-    const code = joinInput.value.trim().toLowerCase();
-    if (!/^pc-[a-z2-9]{8}$/.test(code)) {
-      setStatus(joinStatus, "Enter a valid room code.");
-      return;
-    }
+document.getElementById("joinBtn").onclick = async () => {
     try {
-      setStatus(joinStatus, "Requesting camera and microphone...");
-      isHost = false;
-      await startLocalMedia();
-      peer = new Peer();
-      peer.on("open", function () {
-        setStatus(joinStatus, "Calling the room...");
-        const call = peer.call(code, localStream);
+        roomId = document.getElementById("joinCode").value.trim();
+
+        if (!roomId) {
+            setStatus("Enter a room code first.");
+            return;
+        }
+
+        isHost = false;
+
+        setStatus("Joining room...");
+
+        await getMedia();
+
+        await setupPeer();
+
+        const call = peer.call(roomId, localStream);
+
         if (!call) {
-          setStatus(joinStatus, "Could not start the call.");
-          return;
+            throw new Error("Could not start the call.");
         }
-        setupCall(call);
-      });
-      peer.on("error", handlePeerError);
+
+        currentCall = call;
+
+        handleCall(call);
+
+        const conn = peer.connect(roomId);
+
+        connection = conn;
+        handleConnection(conn);
+
+        setStatus("Calling room owner...");
     } catch (error) {
-      console.error(error);
-      setStatus(joinStatus, "Could not join. Check your camera permission and internet connection.");
+        setStatus(error.message || "Could not join room.");
     }
-  });
+};
 
-  // CAMERA CONTROL
-  cameraBtn.addEventListener("click", function () {
+document.getElementById("micBtn").onclick = () => {
     if (!localStream) return;
-    const track = localStream.getVideoTracks()[0];
-    if (!track) return;
-    track.enabled = !track.enabled;
-    cameraBtn.textContent = track.enabled ? "Turn Camera Off" : "Turn Camera On";
-  });
 
-  // MICROPHONE CONTROL
-  micBtn.addEventListener("click", function () {
-    if (!localStream) return;
     const track = localStream.getAudioTracks()[0];
-    if (!track) return;
-    track.enabled = !track.enabled;
-    micBtn.textContent = track.enabled ? "Mute Microphone" : "Unmute Microphone";
-  });
 
-  // END CALL
-  endBtn.addEventListener("click", function () {
-    if (activeCall) {
-      activeCall.close();
-      activeCall = null;
-    }
-    clearRemoteStream();
-    endBtn.disabled = true;
-    setStatus(callStatus, "Call ended.");
-  });
+    if (track) {
+        track.enabled = !track.enabled;
 
-  // LEAVE ROOM
-  leaveBtn.addEventListener("click", function () {
-    if (activeCall) {
-      activeCall.close();
-      activeCall = null;
+        document.getElementById("micBtn").textContent =
+            track.enabled ? "🎤 Mute" : "🔇 Unmute";
     }
+};
+
+document.getElementById("cameraBtn").onclick = () => {
+    if (!localStream) return;
+
+    const track = localStream.getVideoTracks()[0];
+
+    if (track) {
+        track.enabled = !track.enabled;
+
+        document.getElementById("cameraBtn").textContent =
+            track.enabled ? "📷 Camera Off" : "📷 Camera On";
+    }
+};
+
+function addMessage(message) {
+    const box = document.getElementById("chatMessages");
+    const line = document.createElement("p");
+
+    line.textContent = message;
+
+    box.appendChild(line);
+    box.scrollTop = box.scrollHeight;
+}
+
+document.getElementById("sendBtn").onclick = () => {
+    const input = document.getElementById("messageInput");
+    const message = input.value.trim();
+
+    if (!message || !connection || !connection.open) return;
+
+    connection.send(message);
+
+    addMessage("You: " + message);
+
+    input.value = "";
+};
+
+document.getElementById("messageInput").addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+        document.getElementById("sendBtn").click();
+    }
+});
+
+function leaveCall() {
+    if (currentCall) {
+        currentCall.close();
+        currentCall = null;
+    }
+
+    if (connection) {
+        connection.close();
+        connection = null;
+    }
+
     if (peer) {
-      peer.destroy();
-      peer = null;
+        peer.destroy();
+        peer = null;
     }
-    if (localStream) {
-      localStream.getTracks().forEach(track => track.stop());
-      localStream = null;
-    }
-    localVideo.srcObject = null;
-    clearRemoteStream();
-    roomCode.textContent = "Not created";
-    copyBtn.disabled = true;
-    cameraBtn.disabled = true;
-    micBtn.disabled = true;
-    endBtn.disabled = true;
-    cameraBtn.textContent = "Turn Camera Off";
-    micBtn.textContent = "Mute Microphone";
-    setStatus(roomStatus, "You have left the room.");
-    setStatus(joinStatus, "Not in a room.");
-    setStatus(callStatus, "No active call.");
-  });
 
-  // PHOTO PREVIEW
-  document.getElementById("photoInput").addEventListener("change", function (event) {
-    const file = event.target.files[0];
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      alert("Please choose an image.");
-      return;
+    if (localStream) {
+        localStream.getTracks().forEach(track => track.stop());
+        localStream = null;
     }
-    const reader = new FileReader();
-    reader.onload = function (e) {
-      const preview = document.getElementById("photoPreview");
-      preview.src = e.target.result;
-      preview.hidden = false;
-    };
-    reader.readAsDataURL(file);
-  });
+
+    localVideo.srcObject = null;
+    remoteVideo.srcObject = null;
+
+    document.getElementById("roomCode").value = "";
+    document.getElementById("copyBtn").disabled = true;
+
+    document.getElementById("micBtn").textContent = "🎤 Mute";
+    document.getElementById("cameraBtn").textContent = "📷 Camera Off";
+
+    disableControls();
+
+    setStatus("You left the call.");
+}
+
+document.getElementById("leaveBtn").onclick = leaveCall;
+
+window.addEventListener("beforeunload", () => {
+    if (peer) peer.destroy();
+
+    if (localStream) {
+        localStream.getTracks().forEach(track => track.stop());
+    }
+});
+
 </script>
 
 </body>
